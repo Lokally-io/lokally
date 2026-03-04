@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Bookings – Lokally</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .review-modal { display:none; }
+    .star-select { display:flex; gap:.5rem; margin-bottom:1rem; }
+    .star-btn { font-size:1.8rem; background:none; border:none; cursor:pointer; opacity:.4; transition:opacity .2s; }
+    .star-btn.on { opacity:1; }
+    .rebook-btn { background:rgba(123,92,245,0.15); color:var(--primary2); border:1px solid rgba(123,92,245,0.3); padding:.3rem .75rem; font-size:.78rem; font-weight:700; border-radius:8px; cursor:pointer; transition:all .2s; font-family:'Plus Jakarta Sans',sans-serif; }
+    .rebook-btn:hover { background:rgba(123,92,245,0.25); }
+    .call-status { font-size:.75rem; padding:.2rem .6rem; border-radius:100px; font-weight:700; }
+    .call-yes { background:rgba(6,255,165,.1); color:#06FFA5; border:1px solid rgba(6,255,165,.25); }
+    .call-no  { background:rgba(255,154,60,.1); color:#FF9A3C; border:1px solid rgba(255,154,60,.25); }
+  </style>
+</head>
+<body>
+<div class="mesh-bg">
+  <div class="mesh-blob"></div><div class="mesh-blob"></div><div class="mesh-blob"></div>
+</div>
+
+<div class="dashboard">
+  <div class="sidebar">
+    <div class="sidebar-logo">Lokally</div>
+    <div class="sidebar-menu">
+      <a class="sidebar-item active" href="customer-dashboard.html"><span class="sidebar-icon">📅</span> My Bookings</a>
+      <a class="sidebar-item" href="search.html"><span class="sidebar-icon">🔍</span> Book a Service</a>
+      <a class="sidebar-item" href="#" id="logoutBtn"><span class="sidebar-icon">🚪</span> Logout</a>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="dash-header">
+      <div class="dash-title" id="greetUser">My Bookings</div>
+      <div class="dash-sub">Track all your service appointments</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-card-label">Total</div><div class="stat-card-val" id="statTotal">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Pending Call</div><div class="stat-card-val" id="statPending" style="color:#FF9A3C;">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Confirmed</div><div class="stat-card-val" id="statConfirmed" style="color:#06FFA5;">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Completed</div><div class="stat-card-val" id="statDone" style="color:#00D4FF;">—</div></div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-head">
+        <span>All Bookings</span>
+        <a class="btn btn-glow" href="search.html" style="padding:.45rem 1rem;font-size:.82rem;text-decoration:none;">+ New Booking</a>
+      </div>
+      <div id="loadingSpinner" class="spinner"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="ico">📅</div>
+        <p>No bookings yet. <a href="search.html" style="color:var(--primary2);font-weight:600;">Book your first service!</a></p>
+      </div>
+      <div id="tableWrap" class="hidden" style="overflow-x:auto;">
+        <table class="tbl">
+          <thead>
+            <tr><th>Shop</th><th>Service</th><th>Date & Time</th><th>₹</th><th>Call Status</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="bookingsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div class="overlay hidden" id="reviewOverlay">
+  <div class="modal" style="max-width:400px;">
+    <button class="modal-close" onclick="closeReview()">✕</button>
+    <div class="modal-title">Leave a Review ⭐</div>
+    <div class="modal-sub" id="reviewShopName"></div>
+    <div class="star-select" id="starSelect">
+      <button class="star-btn" data-val="1" onclick="setStar(1)">★</button>
+      <button class="star-btn" data-val="2" onclick="setStar(2)">★</button>
+      <button class="star-btn" data-val="3" onclick="setStar(3)">★</button>
+      <button class="star-btn" data-val="4" onclick="setStar(4)">★</button>
+      <button class="star-btn" data-val="5" onclick="setStar(5)">★</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Comment (optional)</label>
+      <textarea class="form-input form-textarea" id="reviewComment" rows="3" placeholder="How was your experience?"></textarea>
+    </div>
+    <div id="reviewAlert"></div>
+    <button class="btn btn-glow" style="width:100%;padding:.85rem;" onclick="submitReview()">Submit Review</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+  if (!Auth.isLoggedIn()) window.location.href = 'login.html';
+  const user = Auth.user();
+  if (user?.role === 'owner') window.location.href = 'owner-dashboard.html';
+  document.getElementById('greetUser').textContent = `Hello, ${user?.name} 👋`;
+  document.getElementById('logoutBtn').addEventListener('click', e => { e.preventDefault(); Auth.logout(); });
+
+  let activeReviewId = null, selectedStar = 0;
+
+  async function loadBookings() {
+    try {
+      const data = await apiRequest('GET', '/bookings/my');
+      const bks  = data.bookings;
+      document.getElementById('loadingSpinner').classList.add('hidden');
+
+      document.getElementById('statTotal').textContent     = bks.length;
+      document.getElementById('statPending').textContent   = bks.filter(b => b.status === 'pending').length;
+      document.getElementById('statConfirmed').textContent = bks.filter(b => b.status === 'confirmed').length;
+      document.getElementById('statDone').textContent      = bks.filter(b => b.status === 'done').length;
+
+      if (!bks.length) { document.getElementById('emptyState').classList.remove('hidden'); return; }
+      document.getElementById('tableWrap').classList.remove('hidden');
+
+      document.getElementById('bookingsBody').innerHTML = bks.map(b => `
+        <tr>
+          <td>
+            <strong>${b.shop?.name || '—'}</strong><br/>
+            <span style="color:var(--text3);font-size:.78rem;">📍 ${b.shop?.area || ''}</span><br/>
+            <span style="color:var(--text3);font-size:.78rem;">📞 ${b.shop?.phone || ''}</span>
+          </td>
+          <td>${b.service?.name || '—'}</td>
+          <td><strong>${b.date}</strong><br/><span style="color:var(--text3);font-size:.82rem;">${b.slot}</span></td>
+          <td style="color:var(--accent);font-weight:700;">₹${b.service?.price || '—'}</td>
+          <td>
+            <span class="call-status ${b.callConfirmed ? 'call-yes' : 'call-no'}">
+              ${b.callConfirmed ? '📞 Called' : '⏳ Awaiting call'}
+            </span>
+          </td>
+          <td><span class="badge badge-${b.status.replace('-','')}">${b.status}</span></td>
+          <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
+            ${['pending','confirmed'].includes(b.status)
+              ? `<button class="btn-sm-danger" onclick="cancelBooking('${b._id}')">✗ Cancel</button>` : ''}
+            ${b.status === 'done' && !b.review?.rating
+              ? `<button class="btn-sm-success" onclick="openReview('${b._id}','${b.shop?.name}')">⭐ Review</button>` : ''}
+            ${b.status === 'done' && b.review?.rating
+              ? `<span style="color:#FFD166;font-size:.8rem;">★ ${b.review.rating} reviewed</span>` : ''}
+            <button class="rebook-btn" onclick="rebook('${b.shop?._id}')">↩ Rebook</button>
+          </td>
+        </tr>`).join('');
+    } catch(e) {
+      document.getElementById('loadingSpinner').classList.add('hidden');
+      showToast(e.message, 'error');
+    }
+  }
+
+  async function cancelBooking(id) {
+    if (!confirm('Cancel this booking?')) return;
+    try {
+      await apiRequest('PATCH', `/bookings/${id}/status`, { status: 'cancelled' });
+      showToast('Booking cancelled.', 'success');
+      loadBookings();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  function rebook(shopId) {
+    if (shopId) window.location.href = `search.html`;
+  }
+
+  function openReview(id, shopName) {
+    activeReviewId = id; selectedStar = 0;
+    document.getElementById('reviewShopName').textContent = shopName;
+    document.getElementById('reviewComment').value = '';
+    document.getElementById('reviewAlert').innerHTML = '';
+    document.querySelectorAll('.star-btn').forEach(b => b.classList.remove('on'));
+    document.getElementById('reviewOverlay').classList.remove('hidden');
+  }
+
+  function closeReview() { document.getElementById('reviewOverlay').classList.add('hidden'); }
+
+  function setStar(val) {
+    selectedStar = val;
+    document.querySelectorAll('.star-btn').forEach(b => b.classList.toggle('on', parseInt(b.dataset.val) <= val));
+  }
+
+  async function submitReview() {
+    if (!selectedStar) return showAlert('reviewAlert', 'Please select a star rating.');
+    try {
+      await apiRequest('POST', `/bookings/${activeReviewId}/review`, {
+        rating:  selectedStar,
+        comment: document.getElementById('reviewComment').value.trim()
+      });
+      closeReview();
+      showToast('Review submitted! Thank you 🙏', 'success');
+      loadBookings();
+    } catch(e) { showAlert('reviewAlert', e.message); }
+  }
+
+  loadBookings();
+</script>
+</body>
+</html>

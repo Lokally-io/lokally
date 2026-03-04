@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Bookings – Lokally</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="dashboard">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">Lokally</div>
+    <div class="sidebar-menu">
+      <a class="sidebar-item active" href="customer-dashboard.html"><span class="sidebar-icon">📅</span> My Bookings</a>
+      <a class="sidebar-item" href="search.html"><span class="sidebar-icon">🔍</span> Browse Services</a>
+      <a class="sidebar-item" href="#" id="logoutBtn"><span class="sidebar-icon">🚪</span> Logout</a>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="dash-header">
+      <div class="dash-title" id="greetUser">My Bookings</div>
+      <div class="dash-sub">Track all your service appointments</div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-card-label">Total</div><div class="stat-card-val" id="statTotal">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Pending</div><div class="stat-card-val" id="statPending">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Confirmed</div><div class="stat-card-val" id="statConfirmed">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Completed</div><div class="stat-card-val" id="statDone">—</div></div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-card">
+      <div class="table-head">
+        <span>All Bookings</span>
+        <a class="btn btn-primary" href="search.html" style="padding:.45rem 1rem;font-size:.85rem;text-decoration:none;">+ New Booking</a>
+      </div>
+      <div id="loadingSpinner" class="spinner"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="ico">📅</div>
+        <p>No bookings yet. <a href="search.html" style="color:var(--primary);font-weight:600;">Book your first service!</a></p>
+      </div>
+      <div id="tableWrap" class="hidden">
+        <table class="tbl">
+          <thead>
+            <tr><th>Shop</th><th>Service</th><th>Date &amp; Time</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="bookingsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+  // Guard: must be logged in as customer
+  if (!Auth.isLoggedIn()) window.location.href = '/login.html';
+  const user = Auth.user();
+  if (user?.role === 'owner') window.location.href = '/owner-dashboard.html';
+
+  document.getElementById('greetUser').textContent = `Hello, ${user?.name} 👋`;
+  document.getElementById('logoutBtn').addEventListener('click', e => { e.preventDefault(); Auth.logout(); });
+
+  async function loadBookings() {
+    try {
+      const data = await apiRequest('GET', '/bookings/my');
+      const bks  = data.bookings;
+
+      document.getElementById('loadingSpinner').classList.add('hidden');
+      document.getElementById('statTotal').textContent     = bks.length;
+      document.getElementById('statPending').textContent   = bks.filter(b => b.status === 'pending').length;
+      document.getElementById('statConfirmed').textContent = bks.filter(b => b.status === 'confirmed').length;
+      document.getElementById('statDone').textContent      = bks.filter(b => b.status === 'done').length;
+
+      if (!bks.length) { document.getElementById('emptyState').classList.remove('hidden'); return; }
+
+      document.getElementById('tableWrap').classList.remove('hidden');
+      document.getElementById('bookingsBody').innerHTML = bks.map(b => `
+        <tr>
+          <td><strong>${b.shop?.name || '—'}</strong><br/><span style="color:var(--muted);font-size:.8rem">📍 ${b.shop?.area || ''}</span></td>
+          <td>${b.service?.name || '—'}</td>
+          <td>${b.date}<br/><span style="color:var(--muted);font-size:.85rem">${b.slot}</span></td>
+          <td>₹${b.service?.price || '—'}</td>
+          <td><span class="badge badge-${b.status}">${b.status}</span></td>
+          <td>${['pending','confirmed'].includes(b.status)
+            ? `<button class="btn btn-danger" style="padding:.3rem .8rem;font-size:.8rem" onclick="cancelBooking('${b._id}')">Cancel</button>`
+            : '—'}</td>
+        </tr>`).join('');
+    } catch(e) {
+      document.getElementById('loadingSpinner').classList.add('hidden');
+      showToast(e.message, 'error');
+    }
+  }
+
+  async function cancelBooking(id) {
+    if (!confirm('Cancel this booking?')) return;
+    try {
+      await apiRequest('PATCH', `/bookings/${id}/status`, { status: 'cancelled' });
+      showToast('Booking cancelled.', 'success');
+      loadBookings();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  loadBookings();
+</script>
+</body>
+</html>

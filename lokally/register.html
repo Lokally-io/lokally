@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register – Lokally</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <a class="nav-logo" href="/" style="display:block;margin-bottom:1.5rem;">Lokally</a>
+    <div class="auth-title">Create Account</div>
+    <div class="auth-sub">Join thousands of users on Lokally</div>
+
+    <!-- Role Tabs -->
+    <div class="role-tabs">
+      <button class="role-tab active" id="tabCustomer" onclick="setRole('customer')">👤 Customer</button>
+      <button class="role-tab"        id="tabOwner"    onclick="setRole('owner')">🏪 Shop Owner</button>
+    </div>
+
+    <div id="alertBox"></div>
+
+    <form id="registerForm" onsubmit="handleRegister(event)">
+      <input type="hidden" id="roleInput" value="customer"/>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input class="form-input" id="name" placeholder="Rajesh Kumar" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mobile *</label>
+          <input class="form-input" id="phone" placeholder="+91 98765 43210" required/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input class="form-input" id="email" type="email" placeholder="you@email.com" required/>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">City *</label>
+          <select class="form-select" id="city" required>
+            <option value="">Select City</option>
+            <option>Hyderabad</option><option>Bangalore</option><option>Mumbai</option>
+            <option>Delhi</option><option>Chennai</option><option>Pune</option>
+            <option>Kolkata</option><option>Ahmedabad</option><option>Vijayawada</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Area / Locality</label>
+          <input class="form-input" id="area" placeholder="Banjara Hills"/>
+        </div>
+      </div>
+
+      <!-- Owner-only fields -->
+      <div id="ownerFields">
+        <div class="form-group">
+          <label class="form-label">Shop Name *</label>
+          <input class="form-input" id="shopName" placeholder="My Salon / My Plumbing Works"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Service Category *</label>
+          <select class="form-select" id="category">
+            <option value="">Select Category</option>
+            <option value="salon">✂️ Salon &amp; Haircut</option>
+            <option value="plumber">🔧 Plumber</option>
+            <option value="electrician">⚡ Electrician</option>
+            <option value="ac">❄️ AC Repair</option>
+            <option value="cleaning">🧹 Home Cleaning</option>
+            <option value="painter">🖌️ Painter</option>
+            <option value="carpenter">🪚 Carpenter</option>
+            <option value="tutor">📚 Tutor</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password *</label>
+        <input class="form-input" id="password" type="password" placeholder="Min 6 characters" required/>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full" id="submitBtn">Create Account</button>
+    </form>
+
+    <div class="auth-switch">Already have an account? <a href="login.html">Login</a></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+  function setRole(role) {
+    document.getElementById('roleInput').value = role;
+    document.getElementById('tabCustomer').classList.toggle('active', role === 'customer');
+    document.getElementById('tabOwner').classList.toggle('active', role === 'owner');
+    document.getElementById('ownerFields').style.display = role === 'owner' ? 'block' : 'none';
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    clearAlert('alertBox');
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true; btn.textContent = 'Creating account...';
+
+    const role = document.getElementById('roleInput').value;
+    const body = {
+      name:     document.getElementById('name').value.trim(),
+      email:    document.getElementById('email').value.trim(),
+      phone:    document.getElementById('phone').value.trim(),
+      password: document.getElementById('password').value,
+      city:     document.getElementById('city').value,
+      area:     document.getElementById('area').value.trim(),
+      role
+    };
+
+    try {
+      const data = await apiRequest('POST', '/auth/register', body);
+      Auth.save(data.token, data.user);
+
+      // If owner: create shop right away
+      if (role === 'owner') {
+        const shopName = document.getElementById('shopName').value.trim();
+        const category = document.getElementById('category').value;
+        if (shopName && category) {
+          await apiRequest('POST', '/shops', {
+            name: shopName, category,
+            phone: body.phone, city: body.city, area: body.area,
+            slots: ['09:00','09:30','10:00','10:30','11:00','11:30',
+                    '14:00','14:30','15:00','15:30','16:00','17:00']
+          });
+        }
+        showToast('Shop registered! Complete your profile 🏪', 'success');
+        window.location.href = '/owner-dashboard.html';
+      } else {
+        showToast(`Welcome, ${data.user.name}! 🎉`, 'success');
+        window.location.href = '/';
+      }
+    } catch (err) {
+      showAlert('alertBox', err.message);
+      btn.disabled = false; btn.textContent = 'Create Account';
+    }
+  }
+</script>
+</body>
+</html>

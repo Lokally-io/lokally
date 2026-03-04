@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lokally – Book Trusted Local Services</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ── NAV ─────────────────────────────────────────────────────────────────── -->
+<nav class="nav">
+  <a class="nav-logo" href="/">Lokally</a>
+  <div class="nav-links">
+    <a class="nav-link" href="#features">Features</a>
+    <a class="nav-link" href="#categories">Categories</a>
+    <a class="nav-link" href="#reviews">Reviews</a>
+  </div>
+  <div class="nav-btns" id="navBtns"></div>
+</nav>
+
+<!-- ── HERO ─────────────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <h1>Book Trusted Local Services<br/>Instantly</h1>
+  <p>Haircuts, Repairs, Cleaning, AC Services &amp; More</p>
+  <div class="search-bar">
+    <input id="heroSearch" type="text" placeholder="Search service or shop..." />
+    <button onclick="doSearch()">Search</button>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">1,200+</div><div class="stat-label">Verified Shops</div></div>
+    <div class="stat"><div class="stat-num">45,000+</div><div class="stat-label">Bookings Done</div></div>
+    <div class="stat"><div class="stat-num">4.8 ★</div><div class="stat-label">Avg Rating</div></div>
+    <div class="stat"><div class="stat-num">50+</div><div class="stat-label">Cities</div></div>
+  </div>
+</section>
+
+<!-- ── FEATURES ─────────────────────────────────────────────────────────────── -->
+<section id="features" class="section">
+  <h2 class="section-title">Why Choose Lokally?</h2>
+  <p class="section-sub">Everything you need to book local services — fast, safe, and simple.</p>
+  <div class="grid-3">
+    <div class="feature-card"><div class="feature-icon">🛡️</div><div class="feature-title">Verified Shops</div><div class="feature-desc">Only trusted &amp; verified service providers. Every shop goes through our manual approval process.</div></div>
+    <div class="feature-card"><div class="feature-icon">⚡</div><div class="feature-title">Instant Booking</div><div class="feature-desc">Select time slot &amp; confirm in seconds. No calls, no waiting — book and it's done.</div></div>
+    <div class="feature-card"><div class="feature-icon">⭐</div><div class="feature-title">Ratings &amp; Reviews</div><div class="feature-desc">See real customer feedback before booking. Honest reviews from real people in your city.</div></div>
+    <div class="feature-card"><div class="feature-icon">📞</div><div class="feature-title">Confirmation Call</div><div class="feature-desc">Get a confirmation call from the shop to ensure everything is ready for your appointment.</div></div>
+    <div class="feature-card"><div class="feature-icon">🗺️</div><div class="feature-title">Nearby Shops</div><div class="feature-desc">Find the best service providers closest to your location in your city and area.</div></div>
+    <div class="feature-card"><div class="feature-icon">💰</div><div class="feature-title">No Hidden Charges</div><div class="feature-desc">Transparent pricing shown upfront. What you see is what you pay. No surprises.</div></div>
+  </div>
+</section>
+
+<!-- ── CATEGORIES ────────────────────────────────────────────────────────────── -->
+<div class="white-section">
+<section id="categories" class="section">
+  <h2 class="section-title">Popular Categories</h2>
+  <p class="section-sub">Browse services by category</p>
+  <div class="grid-4">
+    <a class="cat-pill" href="search.html?category=salon"><span class="cat-emoji">✂️</span>Salon &amp; Haircut</a>
+    <a class="cat-pill" href="search.html?category=plumber"><span class="cat-emoji">🔧</span>Plumber</a>
+    <a class="cat-pill" href="search.html?category=electrician"><span class="cat-emoji">⚡</span>Electrician</a>
+    <a class="cat-pill" href="search.html?category=ac"><span class="cat-emoji">❄️</span>AC Repair</a>
+    <a class="cat-pill" href="search.html?category=cleaning"><span class="cat-emoji">🧹</span>Home Cleaning</a>
+    <a class="cat-pill" href="search.html?category=painter"><span class="cat-emoji">🖌️</span>Painter</a>
+    <a class="cat-pill" href="search.html?category=carpenter"><span class="cat-emoji">🪚</span>Carpenter</a>
+    <a class="cat-pill" href="search.html?category=tutor"><span class="cat-emoji">📚</span>Tutor</a>
+  </div>
+</section>
+</div>
+
+<!-- ── REVIEWS ───────────────────────────────────────────────────────────────── -->
+<section id="reviews" class="section">
+  <h2 class="section-title">What Customers Say</h2>
+  <p class="section-sub">Real reviews from real people across India</p>
+  <div class="grid-3">
+    <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Booked a haircut at Raja's Salon, the barber was amazing and exactly on time. Love this app!"</p><div class="reviewer"><div class="reviewer-avatar">P</div><div><div class="reviewer-name">Priya S.</div><div class="reviewer-city">📍 Hyderabad</div></div></div></div>
+    <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Found a plumber in 5 minutes. He came exactly at the booked time. Brilliant service!"</p><div class="reviewer"><div class="reviewer-avatar">R</div><div><div class="reviewer-name">Rahul M.</div><div class="reviewer-city">📍 Bangalore</div></div></div></div>
+    <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"AC was repaired the same day. The technician was polite and professional. 10/10!"</p><div class="reviewer"><div class="reviewer-avatar">D</div><div><div class="reviewer-name">Deepa K.</div><div class="reviewer-city">📍 Chennai</div></div></div></div>
+  </div>
+</section>
+
+<!-- ── CTA ───────────────────────────────────────────────────────────────────── -->
+<section style="background:var(--gradient);padding:4rem 2rem;text-align:center;">
+  <h2 style="color:white;font-size:2rem;margin-bottom:.75rem;">Are You a Service Provider?</h2>
+  <p style="color:rgba(255,255,255,.85);margin-bottom:2rem;font-size:1.05rem;">List your shop on Lokally and reach thousands of customers in your area for FREE.</p>
+  <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+    <a class="btn btn-lg" style="background:white;color:var(--primary);border-radius:12px;padding:.85rem 2rem;font-size:1rem;" href="register.html">Register Your Shop</a>
+    <a class="btn btn-outline btn-lg" style="border-color:white;color:white;" href="login.html">Login</a>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="footer-logo">Lokally</div>
+  <div class="footer-tagline">Connecting India's local services with smart customers.</div>
+  <div class="footer-links">
+    <span class="footer-link">About Us</span>
+    <span class="footer-link">For Businesses</span>
+    <span class="footer-link">Privacy Policy</span>
+    <span class="footer-link">Terms of Service</span>
+    <span class="footer-link">Contact</span>
+  </div>
+  <div class="footer-bottom">© 2025 Lokally Technologies Pvt. Ltd. Made with ❤️ in India</div>
+</footer>
+
+<script src="script.js"></script>
+<script>
+  function doSearch() {
+    const q = document.getElementById('heroSearch').value.trim();
+    if (q) window.location.href = `search.html?q=${encodeURIComponent(q)}`;
+    else   window.location.href = 'search.html';
+  }
+  document.getElementById('heroSearch')
+    .addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+</script>
+</body>
+</html>

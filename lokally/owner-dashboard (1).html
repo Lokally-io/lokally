@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Owner Dashboard – Lokally</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .tab-btns  { display:flex; gap:.5rem; margin-bottom:2rem; flex-wrap:wrap; }
+    .tab-btn   { padding:.55rem 1.2rem; border:2px solid var(--border); border-radius:10px; background:white; cursor:pointer; font-weight:600; font-size:.88rem; color:var(--muted); transition:all .2s; }
+    .tab-btn.active { border-color:var(--primary); background:var(--primary); color:white; }
+    .tab-pane  { display:none; }
+    .tab-pane.active { display:block; }
+    .svc-row-edit { display:grid; grid-template-columns:1fr 100px 100px 40px; gap:.5rem; align-items:center; margin-bottom:.5rem; }
+    .slot-grid    { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+    .slot-toggle  { padding:.4rem .8rem; border-radius:8px; border:2px solid var(--border); cursor:pointer; font-size:.85rem; font-weight:600; transition:all .2s; }
+    .slot-toggle.on { border-color:var(--primary); background:var(--primary); color:white; }
+  </style>
+</head>
+<body>
+<div class="dashboard">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">Lokally</div>
+    <div class="sidebar-menu">
+      <a class="sidebar-item active" href="owner-dashboard.html"><span class="sidebar-icon">📊</span> Dashboard</a>
+      <a class="sidebar-item" href="#" id="logoutBtn"><span class="sidebar-icon">🚪</span> Logout</a>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="dash-header">
+      <div class="dash-title" id="greetUser">Shop Dashboard</div>
+      <div class="dash-sub" id="shopSubtitle">Loading your shop...</div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-card-label">Total Bookings</div><div class="stat-card-val" id="statTotal">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Pending</div><div class="stat-card-val" id="statPending">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Confirmed</div><div class="stat-card-val" id="statConfirmed">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Done</div><div class="stat-card-val" id="statDone">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Rating</div><div class="stat-card-val" id="statRating">—</div></div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tab-btns">
+      <button class="tab-btn active" onclick="showTab('bookings')">📅 Bookings</button>
+      <button class="tab-btn" onclick="showTab('services')">✏️ Services &amp; Slots</button>
+      <button class="tab-btn" onclick="showTab('profile')">🏪 Shop Profile</button>
+    </div>
+
+    <!-- TAB: BOOKINGS -->
+    <div class="tab-pane active" id="tab-bookings">
+      <div class="table-card">
+        <div class="table-head">
+          <span>All Bookings</span>
+          <select class="form-select" id="statusFilter" style="width:160px" onchange="loadBookings()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="done">Done</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div id="bkSpinner" class="spinner"></div>
+        <div id="bkEmpty" class="empty-state hidden"><div class="ico">📅</div><p>No bookings yet.</p></div>
+        <div id="bkTableWrap" class="hidden">
+          <table class="tbl">
+            <thead>
+              <tr><th>Customer</th><th>Service</th><th>Date</th><th>Time</th><th>Amount</th><th>Note</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="bkBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: SERVICES & SLOTS -->
+    <div class="tab-pane" id="tab-services">
+      <div class="table-card" style="padding:1.5rem;">
+        <h3 style="margin-bottom:1.25rem;">Your Services</h3>
+        <div id="svcList"></div>
+        <button class="btn btn-outline" style="margin-top:.75rem;" onclick="addSvcRow()">+ Add Service</button>
+        <div style="margin-top:2rem;">
+          <h3 style="margin-bottom:1rem;">Available Time Slots</h3>
+          <div class="slot-grid" id="slotGrid"></div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:1.5rem;" onclick="saveServicesSlots()">💾 Save Services &amp; Slots</button>
+        <div id="svcAlert" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+
+    <!-- TAB: PROFILE -->
+    <div class="tab-pane" id="tab-profile">
+      <div class="table-card" style="padding:1.5rem;max-width:520px;">
+        <h3 style="margin-bottom:1.25rem;">Shop Profile</h3>
+        <div class="form-group"><label class="form-label">Shop Name</label><input class="form-input" id="pName"/></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="pPhone"/></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">City</label><input class="form-input" id="pCity"/></div>
+          <div class="form-group"><label class="form-label">Area</label><input class="form-input" id="pArea"/></div>
+        </div>
+        <div class="form-group"><label class="form-label">Description</label><textarea class="form-input" id="pDesc" rows="3" style="resize:none;"></textarea></div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" id="pCategory">
+            <option value="salon">✂️ Salon</option><option value="plumber">🔧 Plumber</option>
+            <option value="electrician">⚡ Electrician</option><option value="ac">❄️ AC Repair</option>
+            <option value="cleaning">🧹 Cleaning</option><option value="painter">🖌️ Painter</option>
+            <option value="carpenter">🪚 Carpenter</option><option value="tutor">📚 Tutor</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="saveProfile()">💾 Save Profile</button>
+        <div id="profileAlert" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /dashboard -->
+
+<script src="script.js"></script>
+<script>
+  if (!Auth.isLoggedIn()) window.location.href = '/login.html';
+  if (Auth.user()?.role !== 'owner') window.location.href = '/customer-dashboard.html';
+
+  const user = Auth.user();
+  document.getElementById('greetUser').textContent = `Welcome, ${user.name} 👋`;
+  document.getElementById('logoutBtn').addEventListener('click', e => { e.preventDefault(); Auth.logout(); });
+
+  let myShop = null;
+
+  const ALL_SLOTS = ['07:00','07:30','08:00','08:30','09:00','09:30','10:00','10:30',
+                     '11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30',
+                     '15:00','15:30','16:00','16:30','17:00','17:30','18:00','18:30','19:00'];
+
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  function showTab(name) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // ── Load shop ──────────────────────────────────────────────────────────────
+  async function loadShop() {
+    try {
+      const data = await apiRequest('GET', '/shops/owner/mine');
+      myShop = data.shop;
+      document.getElementById('shopSubtitle').textContent = `${myShop.name} · ${myShop.area}, ${myShop.city}`;
+      document.getElementById('statRating').textContent = myShop.rating ? `⭐ ${myShop.rating}` : 'New';
+      fillProfile();
+      renderSvcEditor();
+      renderSlotGrid();
+    } catch(e) {
+      document.getElementById('shopSubtitle').textContent = 'No shop found — please register as owner.';
+    }
+  }
+
+  // ── Load bookings ──────────────────────────────────────────────────────────
+  async function loadBookings() {
+    document.getElementById('bkSpinner').classList.remove('hidden');
+    document.getElementById('bkTableWrap').classList.add('hidden');
+    document.getElementById('bkEmpty').classList.add('hidden');
+
+    const status = document.getElementById('statusFilter').value;
+    let url = '/bookings/shop';
+    if (status) url += `?status=${status}`;
+
+    try {
+      const data = await apiRequest('GET', url);
+      const bks  = data.bookings;
+      document.getElementById('bkSpinner').classList.add('hidden');
+      document.getElementById('statTotal').textContent     = bks.length;
+      document.getElementById('statPending').textContent   = bks.filter(b=>b.status==='pending').length;
+      document.getElementById('statConfirmed').textContent = bks.filter(b=>b.status==='confirmed').length;
+      document.getElementById('statDone').textContent      = bks.filter(b=>b.status==='done').length;
+
+      if (!bks.length) { document.getElementById('bkEmpty').classList.remove('hidden'); return; }
+      document.getElementById('bkTableWrap').classList.remove('hidden');
+      document.getElementById('bkBody').innerHTML = bks.map(b => `
+        <tr>
+          <td><strong>${b.customer?.name || '—'}</strong><br/><span style="color:var(--muted);font-size:.8rem">${b.customer?.phone || ''}</span></td>
+          <td>${b.service?.name}</td>
+          <td>${b.date}</td>
+          <td>${b.slot}</td>
+          <td>₹${b.service?.price}</td>
+          <td style="max-width:140px;font-size:.82rem;color:var(--muted)">${b.note || '—'}</td>
+          <td><span class="badge badge-${b.status}">${b.status}</span></td>
+          <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
+            ${b.status === 'pending'    ? `<button class="btn btn-success" style="padding:.3rem .7rem;font-size:.78rem" onclick="setStatus('${b._id}','confirmed')">✓ Confirm</button>` : ''}
+            ${b.status === 'confirmed'  ? `<button class="btn btn-primary"  style="padding:.3rem .7rem;font-size:.78rem" onclick="setStatus('${b._id}','done')">✓ Done</button>` : ''}
+            ${['pending','confirmed'].includes(b.status) ? `<button class="btn btn-danger" style="padding:.3rem .7rem;font-size:.78rem" onclick="setStatus('${b._id}','cancelled')">✗</button>` : ''}
+          </td>
+        </tr>`).join('');
+    } catch(e) {
+      document.getElementById('bkSpinner').classList.add('hidden');
+      showToast(e.message, 'error');
+    }
+  }
+
+  async function setStatus(id, status) {
+    try {
+      await apiRequest('PATCH', `/bookings/${id}/status`, { status });
+      showToast(`Booking marked as ${status}`, 'success');
+      loadBookings();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  // ── Services editor ────────────────────────────────────────────────────────
+  function renderSvcEditor() {
+    const container = document.getElementById('svcList');
+    container.innerHTML = '';
+    (myShop?.services || []).forEach((sv, i) => addSvcRow(sv, i));
+  }
+
+  let svcCount = 0;
+  function addSvcRow(sv = null, idx = null) {
+    const id = idx !== null ? idx : svcCount++;
+    const div = document.createElement('div');
+    div.className = 'svc-row-edit';
+    div.id = `svcrow_${id}`;
+    div.innerHTML = `
+      <input class="form-input" placeholder="Service name" value="${sv?.name || ''}" id="sn_${id}"/>
+      <input class="form-input" placeholder="₹ Price" type="number" value="${sv?.price || ''}" id="sp_${id}"/>
+      <input class="form-input" placeholder="Min" type="number" value="${sv?.duration || ''}" id="sd_${id}"/>
+      <button onclick="document.getElementById('svcrow_${id}').remove()" style="background:none;border:none;cursor:pointer;font-size:1.2rem;color:var(--danger);">✕</button>`;
+    document.getElementById('svcList').appendChild(div);
+    if (!sv) svcCount++;
+  }
+
+  function collectServices() {
+    const rows = document.querySelectorAll('.svc-row-edit');
+    const services = [];
+    rows.forEach(row => {
+      const id = row.id.replace('svcrow_','');
+      const name     = document.getElementById(`sn_${id}`)?.value.trim();
+      const price    = parseInt(document.getElementById(`sp_${id}`)?.value);
+      const duration = parseInt(document.getElementById(`sd_${id}`)?.value);
+      if (name && price && duration) services.push({ name, price, duration });
+    });
+    return services;
+  }
+
+  // ── Slot grid ──────────────────────────────────────────────────────────────
+  function renderSlotGrid() {
+    const active = myShop?.slots || [];
+    document.getElementById('slotGrid').innerHTML = ALL_SLOTS.map(sl => `
+      <div class="slot-toggle ${active.includes(sl) ? 'on' : ''}" onclick="toggleSlot(this,'${sl}')">${sl}</div>`).join('');
+  }
+
+  function toggleSlot(el, sl) { el.classList.toggle('on'); }
+
+  function collectSlots() {
+    return [...document.querySelectorAll('.slot-toggle.on')].map(el => el.textContent.trim());
+  }
+
+  async function saveServicesSlots() {
+    if (!myShop) return;
+    const services = collectServices();
+    const slots    = collectSlots();
+    try {
+      const data = await apiRequest('PUT', `/shops/${myShop._id}`, { services, slots });
+      myShop = data.shop;
+      showAlert('svcAlert', 'Services &amp; slots saved! ✓', 'success');
+    } catch(e) { showAlert('svcAlert', e.message); }
+  }
+
+  // ── Profile ────────────────────────────────────────────────────────────────
+  function fillProfile() {
+    if (!myShop) return;
+    document.getElementById('pName').value     = myShop.name     || '';
+    document.getElementById('pPhone').value    = myShop.phone    || '';
+    document.getElementById('pCity').value     = myShop.city     || '';
+    document.getElementById('pArea').value     = myShop.area     || '';
+    document.getElementById('pDesc').value     = myShop.description || '';
+    document.getElementById('pCategory').value = myShop.category || '';
+  }
+
+  async function saveProfile() {
+    if (!myShop) return;
+    const body = {
+      name:        document.getElementById('pName').value.trim(),
+      phone:       document.getElementById('pPhone').value.trim(),
+      city:        document.getElementById('pCity').value.trim(),
+      area:        document.getElementById('pArea').value.trim(),
+      description: document.getElementById('pDesc').value.trim(),
+      category:    document.getElementById('pCategory').value,
+    };
+    try {
+      const data = await apiRequest('PUT', `/shops/${myShop._id}`, body);
+      myShop = data.shop;
+      document.getElementById('shopSubtitle').textContent = `${myShop.name} · ${myShop.area}, ${myShop.city}`;
+      showAlert('profileAlert', 'Profile saved! ✓', 'success');
+    } catch(e) { showAlert('profileAlert', e.message); }
+  }
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  loadShop();
+  loadBookings();
+</script>
+</body>
+</html>
+ 

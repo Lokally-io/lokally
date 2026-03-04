@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login – Lokally</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <a class="nav-logo" href="/" style="display:block;margin-bottom:1.5rem;">Lokally</a>
+    <div class="auth-title">Welcome back 👋</div>
+    <div class="auth-sub">Login to your Lokally account</div>
+
+    <div id="alertBox"></div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input class="form-input" id="email" type="email" placeholder="you@email.com" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password *</label>
+        <input class="form-input" id="password" type="password" placeholder="••••••••" required/>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="submitBtn">Login</button>
+    </form>
+
+    <div class="auth-switch">Don't have an account? <a href="register.html">Register Free</a></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+  async function handleLogin(e) {
+    e.preventDefault();
+    clearAlert('alertBox');
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true; btn.textContent = 'Logging in...';
+
+    try {
+      const data = await apiRequest('POST', '/auth/login', {
+        email:    document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value
+      });
+      Auth.save(data.token, data.user);
+      showToast(`Welcome back, ${data.user.name}!`, 'success');
+      // Redirect based on role
+      setTimeout(() => {
+        window.location.href = data.user.role === 'owner'
+          ? '/owner-dashboard.html'
+          : '/customer-dashboard.html';
+      }, 600);
+    } catch (err) {
+      showAlert('alertBox', err.message);
+      btn.disabled = false; btn.textContent = 'Login';
+    }
+  }
+</script>
+</body>
+</html>

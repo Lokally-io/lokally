@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Find Services – Lokally</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .filters     { display:flex; gap:1rem; margin-bottom:2rem; flex-wrap:wrap; }
+    .filters input, .filters select { flex:1; min-width:160px; }
+    .cat-filters { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1.5rem; }
+    .cat-chip    { padding:.4rem 1rem; border-radius:20px; border:2px solid var(--border); background:white; cursor:pointer; font-size:.85rem; font-weight:600; color:var(--muted); transition:all .2s; }
+    .cat-chip.active { border-color:var(--primary); background:var(--primary); color:white; }
+    /* BOOKING MODAL */
+    .overlay  { position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem; }
+    .modal    { background:white;border-radius:20px;padding:2rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto; }
+    .modal-title { font-size:1.3rem;font-weight:700;margin-bottom:.25rem; }
+    .modal-sub   { color:var(--muted);font-size:.9rem;margin-bottom:1.5rem; }
+    .modal-close { float:right;background:none;border:none;cursor:pointer;font-size:1.5rem;color:var(--muted);margin-top:-.5rem; }
+    .svc-grid    { display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.75rem;margin-bottom:1.5rem; }
+    .svc-card    { border:2px solid var(--border);border-radius:12px;padding:1rem;cursor:pointer;transition:all .2s; }
+    .svc-card:hover,.svc-card.selected { border-color:var(--primary);background:#F5F3FF; }
+    .svc-name    { font-weight:700;font-size:.9rem;margin-bottom:.4rem; }
+    .svc-row     { display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted); }
+    .svc-price   { color:var(--primary);font-weight:700; }
+    .slots-wrap  { display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.5rem; }
+    .slot        { border:2px solid var(--border);border-radius:8px;padding:.45rem .8rem;font-size:.88rem;cursor:pointer;font-weight:600;transition:all .2s; }
+    .slot:hover,.slot.selected { border-color:var(--primary);background:var(--primary);color:white; }
+    .slot.taken  { opacity:.4;cursor:not-allowed;background:#f3f4f6; }
+    .summary-box { background:#F5F3FF;border-radius:12px;padding:1.25rem;border:1px solid #DDD6FE;margin-bottom:1.25rem; }
+    .s-row       { display:flex;justify-content:space-between;padding:.35rem 0;font-size:.92rem; }
+    .s-total     { border-top:1px solid #DDD6FE;margin-top:.5rem;padding-top:.65rem;font-weight:700;font-size:1rem; }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="nav-logo" href="/">Lokally</a>
+  <div class="nav-links">
+    <a class="nav-link" href="/">Home</a>
+    <a class="nav-link" href="search.html">Browse</a>
+  </div>
+  <div class="nav-btns" id="navBtns"></div>
+</nav>
+
+<div class="section" style="max-width:1200px;">
+  <h2 class="section-title">Find Services Near You</h2>
+
+  <!-- Filters -->
+  <div class="filters">
+    <input class="form-input" id="searchQ" placeholder="Search shop or service..." style="flex:2;min-width:200px;"/>
+    <select class="form-select" id="cityFilter" style="max-width:180px;">
+      <option value="">All Cities</option>
+      <option>Hyderabad</option><option>Bangalore</option><option>Mumbai</option>
+      <option>Delhi</option><option>Chennai</option><option>Vijayawada</option>
+    </select>
+  </div>
+
+  <!-- Category chips -->
+  <div class="cat-filters">
+    <span class="cat-chip active" data-cat="">All</span>
+    <span class="cat-chip" data-cat="salon">✂️ Salon</span>
+    <span class="cat-chip" data-cat="plumber">🔧 Plumber</span>
+    <span class="cat-chip" data-cat="electrician">⚡ Electrician</span>
+    <span class="cat-chip" data-cat="ac">❄️ AC Repair</span>
+    <span class="cat-chip" data-cat="cleaning">🧹 Cleaning</span>
+    <span class="cat-chip" data-cat="painter">🖌️ Painter</span>
+    <span class="cat-chip" data-cat="carpenter">🪚 Carpenter</span>
+    <span class="cat-chip" data-cat="tutor">📚 Tutor</span>
+  </div>
+
+  <p id="resultCount" style="color:var(--muted);font-size:.9rem;margin-bottom:1.5rem;"></p>
+  <div id="shopGrid" class="grid-3"></div>
+  <div id="loadingSpinner" class="spinner"></div>
+  <div id="emptyState" class="empty-state hidden"><div class="ico">🔍</div><p>No shops found. Try a different search or city.</p></div>
+</div>
+
+<!-- ── BOOKING MODAL ──────────────────────────────────────────────────────── -->
+<div id="bookingModal" class="overlay hidden">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title" id="modalShopName"></div>
+    <div class="modal-sub" id="modalShopArea"></div>
+
+    <h4 style="margin-bottom:.75rem;">1. Select Service</h4>
+    <div class="svc-grid" id="svcGrid"></div>
+
+    <h4 style="margin-bottom:.75rem;">2. Pick a Date</h4>
+    <input type="date" class="form-input" id="bookDate" style="max-width:220px;margin-bottom:1.5rem;"/>
+
+    <h4 style="margin-bottom:.75rem;">3. Choose Time Slot</h4>
+    <div class="slots-wrap" id="slotsWrap"></div>
+
+    <h4 style="margin-bottom:.75rem;">4. Special Note (optional)</h4>
+    <textarea class="form-input" id="bookNote" rows="2" style="resize:none;margin-bottom:1.5rem;" placeholder="Any preference or note for the shop..."></textarea>
+
+    <div class="summary-box hidden" id="summaryBox">
+      <strong style="font-size:.95rem;">Booking Summary</strong>
+      <div class="s-row"><span>Service</span><span id="sSvc"></span></div>
+      <div class="s-row"><span>Duration</span><span id="sDur"></span></div>
+      <div class="s-row"><span>Date</span><span id="sDate"></span></div>
+      <div class="s-row"><span>Time</span><span id="sSlot"></span></div>
+      <div class="s-row s-total"><span>Total</span><span id="sPrice"></span></div>
+    </div>
+
+    <div id="modalAlert"></div>
+    <button class="btn btn-success" style="width:100%;padding:1rem;font-size:1rem;border-radius:12px;" id="confirmBtn" onclick="confirmBooking()">✓ Confirm Booking</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+  let activeShop = null, selSvc = null, selSlot = '', takenSlots = [];
+
+  // ── Read URL params ────────────────────────────────────────────────────────
+  const params  = new URLSearchParams(window.location.search);
+  let activeCat = params.get('category') || '';
+  if (params.get('q')) document.getElementById('searchQ').value = params.get('q');
+
+  // Mark active cat chip
+  document.querySelectorAll('.cat-chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.cat === activeCat);
+    c.addEventListener('click', () => {
+      activeCat = c.dataset.cat;
+      document.querySelectorAll('.cat-chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      loadShops();
+    });
+  });
+
+  document.getElementById('searchQ').addEventListener('input', debounce(loadShops, 400));
+  document.getElementById('cityFilter').addEventListener('change', loadShops);
+
+  // ── Load shops from API ────────────────────────────────────────────────────
+  async function loadShops() {
+    const q    = document.getElementById('searchQ').value.trim();
+    const city = document.getElementById('cityFilter').value;
+    let url = '/shops?';
+    if (activeCat) url += `category=${activeCat}&`;
+    if (city)      url += `city=${encodeURIComponent(city)}&`;
+    if (q)         url += `q=${encodeURIComponent(q)}&`;
+
+    document.getElementById('loadingSpinner').classList.remove('hidden');
+    document.getElementById('shopGrid').innerHTML = '';
+    document.getElementById('emptyState').classList.add('hidden');
+
+    try {
+      const data = await apiRequest('GET', url);
+      renderShops(data.shops);
+    } catch(e) {
+      document.getElementById('shopGrid').innerHTML = `<p style="color:var(--danger)">Error: ${e.message}</p>`;
+    } finally {
+      document.getElementById('loadingSpinner').classList.add('hidden');
+    }
+  }
+
+  function renderShops(shops) {
+    const grid = document.getElementById('shopGrid');
+    document.getElementById('resultCount').textContent = `${shops.length} result${shops.length !== 1 ? 's' : ''} found`;
+    if (!shops.length) { document.getElementById('emptyState').classList.remove('hidden'); return; }
+    grid.innerHTML = shops.map(s => `
+      <div class="shop-card">
+        <div class="shop-card-header">
+          ${CAT_EMOJI[s.category] || '🏪'}
+          ${s.verified ? '<span class="verified-badge">✓ Verified</span>' : ''}
+        </div>
+        <div class="shop-card-body">
+          <div class="shop-name">${s.name}</div>
+          <div class="shop-area">📍 ${s.area}, ${s.city}</div>
+          <div class="shop-meta">
+            <div class="rating">⭐ ${s.rating || 'New'} <span style="color:var(--muted);font-weight:400">${s.totalReviews ? `(${s.totalReviews})` : ''}</span></div>
+            <div class="price-label">${s.services?.length ? '₹' + Math.min(...s.services.map(sv => sv.price)) + ' onwards' : ''}</div>
+          </div>
+        </div>
+        <div class="shop-card-footer">
+          <button class="book-btn" onclick="openBooking('${s._id}')">Book Appointment →</button>
+        </div>
+      </div>`).join('');
+  }
+
+  // ── Booking modal ──────────────────────────────────────────────────────────
+  async function openBooking(shopId) {
+    if (!Auth.isLoggedIn()) { window.location.href = '/login.html'; return; }
+    try {
+      const data = await apiRequest('GET', `/shops/${shopId}`);
+      activeShop = data.shop;
+      selSvc = null; selSlot = '';
+
+      document.getElementById('modalShopName').textContent = activeShop.name;
+      document.getElementById('modalShopArea').textContent = `📍 ${activeShop.area}, ${activeShop.city}  📞 ${activeShop.phone}`;
+
+      // Services
+      document.getElementById('svcGrid').innerHTML = (activeShop.services || []).map((sv, i) => `
+        <div class="svc-card" id="svc_${i}" onclick="selectSvc(${i})">
+          <div class="svc-name">${sv.name}</div>
+          <div class="svc-row"><span>⏱ ${sv.duration} min</span><span class="svc-price">₹${sv.price}</span></div>
+        </div>`).join('') || '<p style="color:var(--muted)">No services listed yet.</p>';
+
+      // Date min = today
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('bookDate').min = today;
+      document.getElementById('bookDate').value = today;
+      document.getElementById('bookDate').onchange = loadSlots;
+
+      document.getElementById('summaryBox').classList.add('hidden');
+      document.getElementById('modalAlert').innerHTML = '';
+      document.getElementById('bookingModal').classList.remove('hidden');
+      loadSlots();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  function selectSvc(i) {
+    selSvc = activeShop.services[i];
+    document.querySelectorAll('.svc-card').forEach((c, j) => c.classList.toggle('selected', j === i));
+    updateSummary();
+  }
+
+  async function loadSlots() {
+    const date = document.getElementById('bookDate').value;
+    if (!date || !activeShop) return;
+    try {
+      const data = await apiRequest('GET', `/bookings/slots/${activeShop._id}/${date}`);
+      takenSlots = data.takenSlots || [];
+    } catch { takenSlots = []; }
+
+    const wrap = document.getElementById('slotsWrap');
+    wrap.innerHTML = (activeShop.slots || []).map(sl => {
+      const taken = takenSlots.includes(sl);
+      return `<div class="slot ${taken ? 'taken' : ''} ${selSlot === sl ? 'selected' : ''}"
+        ${taken ? '' : `onclick="selectSlot('${sl}')"`}>${sl}${taken ? ' ✗' : ''}</div>`;
+    }).join('') || '<p style="color:var(--muted)">No slots available.</p>';
+  }
+
+  function selectSlot(sl) {
+    selSlot = sl;
+    document.querySelectorAll('.slot:not(.taken)').forEach(el => el.classList.toggle('selected', el.textContent.trim().startsWith(sl)));
+    updateSummary();
+  }
+
+  function updateSummary() {
+    if (!selSvc) return;
+    const date  = document.getElementById('bookDate').value;
+    const box   = document.getElementById('summaryBox');
+    document.getElementById('sSvc').textContent   = selSvc.name;
+    document.getElementById('sDur').textContent   = selSvc.duration + ' min';
+    document.getElementById('sDate').textContent  = date || '—';
+    document.getElementById('sSlot').textContent  = selSlot || '—';
+    document.getElementById('sPrice').textContent = '₹' + selSvc.price;
+    box.classList.remove('hidden');
+  }
+
+  async function confirmBooking() {
+    clearAlert('modalAlert');
+    const date = document.getElementById('bookDate').value;
+    const note = document.getElementById('bookNote').value.trim();
+
+    if (!selSvc)   return showAlert('modalAlert', 'Please select a service.');
+    if (!date)     return showAlert('modalAlert', 'Please pick a date.');
+    if (!selSlot)  return showAlert('modalAlert', 'Please choose a time slot.');
+
+    const btn = document.getElementById('confirmBtn');
+    btn.disabled = true; btn.textContent = 'Booking...';
+
+    try {
+      await apiRequest('POST', '/bookings', {
+        shopId: activeShop._id,
+        service: { name: selSvc.name, price: selSvc.price, duration: selSvc.duration },
+        date, slot: selSlot, note
+      });
+      closeModal();
+      showToast('🎉 Booking confirmed! Shop will call you shortly.', 'success');
+      setTimeout(() => window.location.href = '/customer-dashboard.html', 1800);
+    } catch(e) {
+      showAlert('modalAlert', e.message);
+      btn.disabled = false; btn.textContent = '✓ Confirm Booking';
+    }
+  }
+
+  function closeModal() { document.getElementById('bookingModal').classList.add('hidden'); }
+
+  function debounce(fn, ms) {
+    let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+  }
+
+  loadShops();
+</script>
+</body>
+</html>
